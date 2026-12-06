@@ -598,7 +598,7 @@ private fun ReplayChartRow(
         }
         if (onAction != null) {
             Icon(
-                imageVector = BitChordIcons.Add,
+                imageVector = BitChordIcons.Plus,
                 contentDescription = stringResource(R.string.add_to_queue),
                 tint = textColor.copy(alpha = 0.7f),
                 modifier = Modifier

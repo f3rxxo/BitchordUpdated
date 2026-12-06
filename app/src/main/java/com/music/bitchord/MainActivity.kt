@@ -3203,6 +3203,7 @@ private fun BitChordApp(
                                 onPlaySong = { song ->
                                     playRadio(song, QueueSource(replayLabel, PlaybackSourceType.REPLAY))
                                 },
+                                onAddSongToQueue = addToQueue,
                                 onShuffleSongs = { songs ->
                                     if (songs.isNotEmpty()) {
                                         // Shuffle goes on first so the queue is built

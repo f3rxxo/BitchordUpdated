@@ -102,7 +102,9 @@ fun ReplayScreen(
     onPeriodChange: (ReplayPeriod) -> Unit,
     onOpenStory: (ReplayStoryPage) -> Unit,
     onPlaySong: (Song) -> Unit,
-    /** Plays the whole top-songs list (up to 25) in random order. */
+    /** Adds one song from the Top songs chart to the end of the user's queue. */
+    onAddSongToQueue: (Song) -> Unit,
+    /** Plays the whole top-songs list (up to 50) in random order. */
     onShuffleSongs: (List<Song>) -> Unit,
     /**
      * Opens the artist's page. The browse id is null for most rows — an artist
@@ -215,6 +217,9 @@ fun ReplayScreen(
                         } else null,
                         onClick = { index ->
                             summary.songs.getOrNull(index)?.let { onPlaySong(it.song) }
+                        },
+                        onAction = { index ->
+                            summary.songs.getOrNull(index)?.let { onAddSongToQueue(it.song) }
                         },
                         header = {
                             ReplayActionRow(
@@ -468,6 +473,7 @@ private fun LazyListScope.chart(
     circular: Boolean = false,
     toggle: ChartToggle? = null,
     header: (@Composable () -> Unit)? = null,
+    onAction: ((Int) -> Unit)? = null,
 ) {
     if (rows.isEmpty()) return
     item("$key-title") { SectionTitle(title, dark) }
@@ -476,7 +482,10 @@ private fun LazyListScope.chart(
     // crashes the whole list, and the data behind these rows is years of files
     // written by older builds.
     items(rows, key = { "$key-${it.rank}-${it.key}" }) { row ->
-        ReplayChartRow(row, circular, dark) { onClick(row.rank - 1) }
+        ReplayChartRow(
+            row, circular, dark,
+            onAction = onAction?.let { act -> { act(row.rank - 1) } },
+        ) { onClick(row.rank - 1) }
     }
     if (toggle != null) {
         item("$key-toggle") { ChartToggleRow(toggle, dark) }
@@ -533,7 +542,13 @@ private fun SectionTitle(text: String, dark: Boolean) {
 }
 
 @Composable
-private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onClick: () -> Unit) {
+private fun ReplayChartRow(
+    row: ReplayRow,
+    circular: Boolean,
+    dark: Boolean,
+    onAction: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     val textColor = if (dark) Color.White else Color.Black
     val textVariant = if (dark) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.55f)
     val shape = if (circular) CircleShape else RoundedCornerShape(6.dp)
@@ -579,6 +594,19 @@ private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onC
                 text = row.plays.toString(),
                 style = MaterialTheme.typography.labelMedium,
                 color = textColor.copy(alpha = 0.45f),
+            )
+        }
+        if (onAction != null) {
+            Icon(
+                imageVector = BitChordIcons.Add,
+                contentDescription = stringResource(R.string.add_to_queue),
+                tint = textColor.copy(alpha = 0.7f),
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onAction)
+                    .padding(8.dp),
             )
         }
     }
@@ -708,4 +736,4 @@ private fun EmptyReplay(period: ReplayPeriod, dark: Boolean) {
 private const val CHART_LENGTH = 5
 
 /** Songs shown when the Top songs chart is expanded. */
-private const val SONGS_EXPANDED_LENGTH = 25
+private const val SONGS_EXPANDED_LENGTH = 50
